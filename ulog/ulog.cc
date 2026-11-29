@@ -3,7 +3,10 @@
 
 #include "ulog/ulog.h"
 
+#include "ulog/common.h"
 #include "ulog/registry.h"
+#include "ulog/sinks/file_sink.h"
+#include "ulog/sinks/stdout_sink.h"
 
 namespace ulog {
 
@@ -26,47 +29,48 @@ void RegisterLogger(std::shared_ptr<Logger> logger) {
 }
 
 std::shared_ptr<Logger> Create(const std::string& name, SinkPtr sink) {
-  return nullptr;
+  return Registry::Instance().Create(name, {sink});
 }
 
 std::shared_ptr<Logger> Create(const std::string& name, SinksInitList sinks) {
-  return nullptr;
+  return Registry::Instance().Create(name, sinks.begin(), sinks.end());
 }
 
 template <typename It>
 std::shared_ptr<Logger> Create(const std::string& name, const It& begin,
                                const It& end) {
-  return nullptr;
+  return Registry::Instance().Create(name, begin, end);
 }
 
 template <typename Sink, typename... Args>
 std::shared_ptr<Logger> Create(const std::string& name, Args&&... args) {
-  return nullptr;
+  SinkPtr sink = std::make_shared<Sink>(args...);
+  return Registry::Instance().Create(name, sink);
 }
 
 std::shared_ptr<Logger> BasicLoggerMt(const std::string& logger_name,
                                       const std::string& filename) {
-  return nullptr;
+  return Create<sinks::FileSinkMt>(logger_name, filename);
 }
 
 std::shared_ptr<Logger> BasicLoggerSt(const std::string& logger_name,
                                       const std::string& filename) {
-  return nullptr;
+  return Create<sinks::FileSinkSt>(logger_name, filename);
 }
 
 std::shared_ptr<Logger> StdoutLoggerMt(const std::string& logger_name) {
-  return nullptr;
+  return Create<sinks::StdoutSinkMt>(logger_name);
 }
 
 std::shared_ptr<Logger> StdoutLoggerSt(const std::string& logger_name) {
-  return nullptr;
+  return Create<sinks::StdoutSinkSt>(logger_name);
 }
 
 std::shared_ptr<Logger> StderrLoggerMt(const std::string& logger_name) {
-  return nullptr;
+  return Create<sinks::StderrSinkMt>(logger_name);
 }
 std::shared_ptr<Logger> StderrLoggerSt(const std::string& logger_name) {
-  return nullptr;
+  return Create<sinks::StderrSinkSt>(logger_name);
 }
 
 void Drop(const std::string& name) { Registry::Instance().Drop(name); }
