@@ -5,6 +5,7 @@
 #define ULOG_REGISTRY_H_
 
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
