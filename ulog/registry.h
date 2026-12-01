@@ -92,7 +92,7 @@ class RegistryT {
   }
 
  private:
-  RegistryT<Mutex>(){};
+  RegistryT<Mutex>() : level_(level_enum::info){};
   RegistryT<Mutex>(const RegistryT<Mutex>&) = delete;
   RegistryT<Mutex>& operator=(const RegistryT<Mutex>&) = delete;
 
