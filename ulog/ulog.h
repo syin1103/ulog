@@ -7,8 +7,8 @@
 #include <memory>
 #include <string>
 
-#include "ulog/common.h"
 #include "ulog/logger.h"
+#include "ulog/registry.h"
 #include "ulog/sinks/sink.h"
 
 namespace ulog {

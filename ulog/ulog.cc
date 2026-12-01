@@ -4,7 +4,6 @@
 #include "ulog/ulog.h"
 
 #include "ulog/common.h"
-#include "ulog/registry.h"
 #include "ulog/sinks/file_sink.h"
 #include "ulog/sinks/stdout_sink.h"
 
