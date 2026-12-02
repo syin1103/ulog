@@ -1,0 +1,42 @@
+// Copyright(c) 2026 syin1103.
+// Distributed under the MIT License (http://opensource.org/licenses/MIT)
+
+#ifndef ULOG_ASYNC_LOGGER_H_
+#define ULOG_ASYNC_LOGGER_H_
+
+#include <chrono>
+#include <functional>
+
+#include "ulog/logger.h"
+
+namespace ulog {
+
+class AsyncLogger : public Logger {
+ public:
+  AsyncLogger(
+      const std::string& name, SinkPtr sink, std::size_t queue_size,
+      const AsyncOverflowPolicy& policy = AsyncOverflowPolicy::BlockRetry,
+      const std::function<void()>& worker_warmup_cb = nullptr,
+      const std::chrono::milliseconds& flush_interval_ms = details::zero_ms,
+      const std::function<void()>& worker_teardown_cb = nullptr);
+
+  AsyncLogger(
+      const std::string& name, SinksInitList sinks, std::size_t queue_size,
+      const AsyncOverflowPolicy& policy = AsyncOverflowPolicy::BlockRetry,
+      const std::function<void()>& worker_warmup_cb = nullptr,
+      const std::chrono::milliseconds& flush_interval_ms = details::zero_ms,
+      const std::function<void()>& worker_teardown_cb = nullptr);
+
+  template <typename It>
+  AsyncLogger(
+      const std::string& name, const It& begin, const It& end,
+      std::size_t queue_size,
+      const AsyncOverflowPolicy& policy = AsyncOverflowPolicy::BlockRetry,
+      const std::function<void()>& worker_warmup_cb = nullptr,
+      const std::chrono::milliseconds& flush_interval_ms = details::zero_ms,
+      const std::function<void()>& worker_teardown_cb = nullptr);
+};
+
+}  // namespace ulog
+
+#endif  // ULOG_ASYNC_LOGGER_H_

@@ -5,6 +5,7 @@
 #define ULOG_COMMON_H_
 
 #include <atomic>
+#include <chrono>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -48,7 +49,15 @@ struct null_mutex {
   bool try_lock() { return true; }
 };
 
+// chrono constant
+constexpr auto zero_ms = std::chrono::milliseconds::zero();
+
 }  // namespace details
+
+enum class AsyncOverflowPolicy {
+  BlockRetry,  // Default, block/yield/sleep until message can be enqueued
+  Discard      // Discard the message it enqueue fails
+};
 
 }  // namespace ulog
 
