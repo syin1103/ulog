@@ -27,22 +27,34 @@ bool Logger::ShouldLog(level_enum lvl) const {
 }
 
 void Logger::SetPattern(const std::string& pattern) {
-  formatter_ = std::make_shared<PatternFormatter>(pattern);
+  SetPatternInter(pattern);
 }
 
-void Logger::set_formatter(FormatterPtr formatter) { formatter_ = formatter; }
+void Logger::set_formatter(FormatterPtr formatter) {
+  SetFormatterInter(formatter);
+}
+
 FormatterPtr Logger::formatter() const { return formatter_; }
 
-void Logger::Flush() {
+void Logger::Flush() { FlushInter(); }
+
+void Logger::FlushInter() {
   for (auto& sink : sinks_) {
     sink->Flush();
   }
 }
 
+void Logger::SetPatternInter(const std::string& pattern) {
+  formatter_ = std::make_shared<PatternFormatter>(pattern);
+}
+
+void Logger::SetFormatterInter(FormatterPtr formatter) {
+  formatter_ = formatter;
+}
+
 void Logger::Sink(LogMsg& msg) {
   formatter_->Format(msg);
   for (const auto& sink : sinks_) {
-    // sink->SinkIt(msg);
     sink->Log(msg);
   }
 }

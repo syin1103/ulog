@@ -20,7 +20,7 @@ class Logger {
   template <typename It>
   Logger(const std::string& name, const It& begin, const It& end);
 
-  ~Logger() = default;
+  virtual ~Logger() = default;
 
   Logger(const Logger&) = delete;
   Logger& operator=(const Logger&) = delete;
@@ -53,13 +53,17 @@ class Logger {
 
   void Flush();
 
+ protected:
+  virtual void FlushInter();
+  virtual void SetPatternInter(const std::string& pattern);
+  virtual void SetFormatterInter(FormatterPtr formatter);
+  virtual void Sink(LogMsg& msg);
+
  private:
   bool ShouldLog(level_enum lvl) const;
 
   template <typename... Args>
   void Log(level_enum lvl, const char* fmt, const Args&... args);
-
-  void Sink(LogMsg& msg);
 
   std::string name_;
   level_t level_;
