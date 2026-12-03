@@ -11,6 +11,8 @@
 
 namespace ulog {
 
+class AsyncLoggerHelper;
+
 class AsyncLogger : public Logger {
  public:
   AsyncLogger(
@@ -35,7 +37,19 @@ class AsyncLogger : public Logger {
       const std::function<void()>& worker_warmup_cb = nullptr,
       const std::chrono::milliseconds& flush_interval_ms = details::zero_ms,
       const std::function<void()>& worker_teardown_cb = nullptr);
+
+ private:
+  std::unique_ptr<AsyncLoggerHelper> async_logger_helper_;
 };
+
+template <typename It>
+inline AsyncLogger::AsyncLogger(
+    const std::string& name, const It& begin, const It& end,
+    std::size_t queue_size, const AsyncOverflowPolicy& policy,
+    const std::function<void()>& worker_warmup_cb,
+    const std::chrono::milliseconds& flush_interval_ms,
+    const std::function<void()>& worker_teardown_cb)
+    : Logger(name, begin, end) {}
 
 }  // namespace ulog
 
