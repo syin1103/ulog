@@ -59,6 +59,9 @@ class Logger {
   virtual void SetFormatterInter(FormatterPtr formatter);
   virtual void Sink(LogMsg& msg);
 
+  FormatterPtr formatter_ = nullptr;
+  std::vector<SinkPtr> sinks_;
+
  private:
   bool ShouldLog(level_enum lvl) const;
 
@@ -67,9 +70,6 @@ class Logger {
 
   std::string name_;
   level_t level_;
-
-  FormatterPtr formatter_ = nullptr;
-  std::vector<SinkPtr> sinks_;
 };
 
 template <typename It>

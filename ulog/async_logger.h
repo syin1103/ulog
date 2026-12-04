@@ -49,7 +49,10 @@ inline AsyncLogger::AsyncLogger(
     const std::function<void()>& worker_warmup_cb,
     const std::chrono::milliseconds& flush_interval_ms,
     const std::function<void()>& worker_teardown_cb)
-    : Logger(name, begin, end) {}
+    : Logger(name, begin, end),
+      async_logger_helper_(std::make_unique<AsyncLoggerHelper>(
+          formatter_, sinks_, queue_size, policy, worker_warmup_cb,
+          flush_interval_ms, worker_teardown_cb)) {}
 
 }  // namespace ulog
 
