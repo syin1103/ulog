@@ -25,4 +25,18 @@ AsyncLogger::AsyncLogger(const std::string& name, SinksInitList sinks,
     : AsyncLogger(name, sinks.begin(), sinks.end(), queue_size, policy,
                   worker_warmup_cb, flush_interval_ms, worker_teardown_cb) {}
 
+void AsyncLogger::FlushInter() { async_logger_helper_->Flush(); }
+
+void AsyncLogger::SetPatternInter(const std::string& pattern) {
+  formatter_ = std::make_shared<PatternFormatter>(pattern);
+  async_logger_helper_->set_formatter(formatter_);
+}
+
+void AsyncLogger::SetFormatterInter(FormatterPtr formatter) {
+  formatter_ = formatter;
+  async_logger_helper_->set_formatter(formatter_);
+}
+
+void AsyncLogger::Sink(LogMsg& msg) { async_logger_helper_->Sink(msg); }
+
 }  // namespace ulog

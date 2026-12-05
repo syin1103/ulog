@@ -38,6 +38,12 @@ class AsyncLogger : public Logger {
       const std::chrono::milliseconds& flush_interval_ms = details::zero_ms,
       const std::function<void()>& worker_teardown_cb = nullptr);
 
+ protected:
+  void FlushInter() override;
+  void SetPatternInter(const std::string& pattern) override;
+  void SetFormatterInter(FormatterPtr formatter) override;
+  void Sink(LogMsg& msg) override;
+
  private:
   std::unique_ptr<AsyncLoggerHelper> async_logger_helper_;
 };

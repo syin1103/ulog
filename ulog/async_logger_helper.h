@@ -17,6 +17,10 @@ class AsyncLoggerHelper {
                     const std::chrono::milliseconds& flush_interval_ms,
                     const std::function<void()>& worker_teardown_cb);
 
+  void Flush();
+  void set_formatter(FormatterPtr formatter);
+  void Sink(LogMsg& msg);
+
  private:
   FormatterPtr formatter_;
   std::vector<SinkPtr> sinks_;
@@ -41,6 +45,13 @@ inline AsyncLoggerHelper::AsyncLoggerHelper(
       worker_warmup_cb_(worker_warmup_cb),
       flush_interval_ms_(flush_interval_ms),
       worker_teardown_cb_(worker_teardown_cb) {}
+
+inline void AsyncLoggerHelper::set_formatter(FormatterPtr formatter) {
+  formatter_ = formatter;
+}
+
+inline void AsyncLoggerHelper::Flush() {}
+inline void AsyncLoggerHelper::Sink(LogMsg& msg) {}
 
 }  // namespace ulog
 
