@@ -16,6 +16,7 @@ namespace ulog {
 enum class AsyncMsgType { Log = 0, Flush, Terminate };
 
 struct AsyncMsg {
+  AsyncMsg(AsyncMsgType msg_type) : type(msg_type) {}
   AsyncMsg(const LogMsg& msg)
       : level(msg.level),
         thread_id(msg.thread_id),
