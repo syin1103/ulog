@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ulog/async_msg.h"
+#include "ulog/mpmc_bounded_q.h"
 
 namespace ulog {
 
