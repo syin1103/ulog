@@ -7,6 +7,8 @@
 #include <functional>
 #include <vector>
 
+#include "ulog/async_msg.h"
+
 namespace ulog {
 
 class AsyncLoggerHelper {
