@@ -29,6 +29,7 @@ class AsyncLoggerHelper {
  private:
   void WorkLoop();
   void PushMsg(AsyncMsg&& msg);
+  bool ProcessNextMsg();
 
   FormatterPtr formatter_;
   std::vector<SinkPtr> sinks_;
@@ -39,6 +40,8 @@ class AsyncLoggerHelper {
 
   details::mpmc_bounded_queue<AsyncMsg> queue_;
   std::thread worker_;
+  bool flush_flag_ = false;
+  bool terminate_flag_ = false;
 };
 
 inline AsyncLoggerHelper::AsyncLoggerHelper(
@@ -56,17 +59,72 @@ inline AsyncLoggerHelper::AsyncLoggerHelper(
       worker_teardown_cb_(worker_teardown_cb),
       worker_(&AsyncLoggerHelper::WorkLoop, this) {}
 
-inline AsyncLoggerHelper::~AsyncLoggerHelper() { worker_.join(); }
+inline AsyncLoggerHelper::~AsyncLoggerHelper() {
+  terminate_flag_ = true;
+  worker_.join();
+}
 
 inline void AsyncLoggerHelper::set_formatter(FormatterPtr formatter) {
   formatter_ = formatter;
 }
 
-inline void AsyncLoggerHelper::Flush() {}
-inline void AsyncLoggerHelper::Sink(LogMsg& msg) {}
+inline void AsyncLoggerHelper::Flush() {
+  AsyncMsg msg(AsyncMsgType::Flush);
+  PushMsg(std::move(msg));
+}
 
-inline void AsyncLoggerHelper::WorkLoop() {}
-inline void AsyncLoggerHelper::PushMsg(AsyncMsg&& msg) {}
+inline void AsyncLoggerHelper::Sink(LogMsg& msg) { PushMsg(AsyncMsg(msg)); }
+
+inline void AsyncLoggerHelper::WorkLoop() {
+  if (worker_warmup_cb_) {
+    worker_warmup_cb_();
+  }
+
+  while (ProcessNextMsg());
+
+  if (worker_teardown_cb_) {
+    worker_teardown_cb_();
+  }
+}
+
+inline bool AsyncLoggerHelper::ProcessNextMsg() {
+  AsyncMsg async_msg;
+  if (queue_.dequeue(async_msg)) {
+    switch (async_msg.type) {
+      case AsyncMsgType::Flush:
+        flush_flag_ = true;
+        break;
+      case AsyncMsgType::Terminate:
+        flush_flag_ = true;
+        terminate_flag_ = true;
+        break;
+      default:
+        LogMsg log_msg;
+        async_msg.FillLogMsg(log_msg);
+        formatter_->Format(log_msg);
+        for (auto& sink : sinks_) {
+          sink->Log(log_msg);
+          // sink->Flush();
+        }
+    }
+    return true;
+  } else {
+    if (flush_flag_) {
+      for (auto& sink : sinks_) {
+        sink->Flush();
+      }
+    }
+    return !terminate_flag_;
+  }
+}
+
+inline void AsyncLoggerHelper::PushMsg(AsyncMsg&& msg) {
+  while (!queue_.enqueue(std::move(msg)) &&
+         policy_ != AsyncOverflowPolicy::Discard) {
+    // TODO(syin1103): implement yield or sleep policy
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+}
 
 }  // namespace ulog
 

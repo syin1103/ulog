@@ -15,6 +15,9 @@
 namespace ulog {
 
 struct LogMsg {
+  LogMsg() = default;
+  ~LogMsg() = default;
+
   LogMsg(const std::string* name, level_enum lvl)
       : logger_name(name), level(lvl) {
     thread_id = os::GetThreadId();

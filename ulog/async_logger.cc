@@ -25,6 +25,8 @@ AsyncLogger::AsyncLogger(const std::string& name, SinksInitList sinks,
     : AsyncLogger(name, sinks.begin(), sinks.end(), queue_size, policy,
                   worker_warmup_cb, flush_interval_ms, worker_teardown_cb) {}
 
+AsyncLogger::~AsyncLogger() {}
+
 void AsyncLogger::FlushInter() { async_logger_helper_->Flush(); }
 
 void AsyncLogger::SetPatternInter(const std::string& pattern) {
