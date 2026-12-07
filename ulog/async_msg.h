@@ -25,6 +25,7 @@ struct AsyncMsg {
     logger_name = *msg.logger_name;
   }
 
+  AsyncMsg() = default;
   ~AsyncMsg() = default;
   AsyncMsg(const AsyncMsg&) = delete;
   AsyncMsg& operator=(const AsyncMsg&) = delete;
