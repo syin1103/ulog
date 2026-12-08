@@ -48,6 +48,7 @@ class AsyncLoggerHelper {
   bool terminate_flag_ = false;
 
   time_point last_flush_time_;
+  time_point last_pop_time_;
 };
 
 inline AsyncLoggerHelper::AsyncLoggerHelper(
@@ -87,6 +88,7 @@ inline void AsyncLoggerHelper::WorkLoop() {
   }
 
   last_flush_time_ = std::chrono::system_clock::now();
+  last_pop_time_ = std::chrono::system_clock::now();
   while (ProcessNextMsg());
 
   if (worker_teardown_cb_) {
@@ -97,6 +99,7 @@ inline void AsyncLoggerHelper::WorkLoop() {
 inline bool AsyncLoggerHelper::ProcessNextMsg() {
   AsyncMsg async_msg;
   if (queue_.dequeue(async_msg)) {
+    last_pop_time_ = std::chrono::system_clock::now();
     switch (async_msg.type) {
       case AsyncMsgType::Flush:
         flush_flag_ = true;
@@ -115,10 +118,9 @@ inline bool AsyncLoggerHelper::ProcessNextMsg() {
     }
     return true;
   } else {
-    if (flush_flag_) {
-      auto now = std::chrono::system_clock::now();
-      HandleFlush(now, last_flush_time_);
-    }
+    auto now = std::chrono::system_clock::now();
+    HandleFlush(now, last_flush_time_);
+    SleepOrYield(now, last_pop_time_);
     return !terminate_flag_;
   }
 }
