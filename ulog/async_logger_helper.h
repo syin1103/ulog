@@ -33,6 +33,7 @@ class AsyncLoggerHelper {
 
   using time_point = std::chrono::system_clock::time_point;
   void SleepOrYield(time_point now, time_point last);
+  void HandleFlush(time_point& now, time_point& last);
 
   FormatterPtr formatter_;
   std::vector<SinkPtr> sinks_;
@@ -45,6 +46,8 @@ class AsyncLoggerHelper {
   std::thread worker_;
   bool flush_flag_ = false;
   bool terminate_flag_ = false;
+
+  time_point last_flush_time_;
 };
 
 inline AsyncLoggerHelper::AsyncLoggerHelper(
@@ -83,6 +86,7 @@ inline void AsyncLoggerHelper::WorkLoop() {
     worker_warmup_cb_();
   }
 
+  last_flush_time_ = std::chrono::system_clock::now();
   while (ProcessNextMsg());
 
   if (worker_teardown_cb_) {
@@ -112,9 +116,8 @@ inline bool AsyncLoggerHelper::ProcessNextMsg() {
     return true;
   } else {
     if (flush_flag_) {
-      for (auto& sink : sinks_) {
-        sink->Flush();
-      }
+      auto now = std::chrono::system_clock::now();
+      HandleFlush(now, last_flush_time_);
     }
     return !terminate_flag_;
   }
@@ -145,6 +148,18 @@ inline void AsyncLoggerHelper::SleepOrYield(time_point now, time_point last) {
   }
 
   return std::this_thread::sleep_for(std::chrono::milliseconds(200));
+}
+
+void AsyncLoggerHelper::HandleFlush(time_point& now, time_point& last) {
+  auto duration = now - last;
+  bool should_flush = (flush_flag_ || duration >= flush_interval_ms_);
+  if (should_flush) {
+    for (auto& sink : sinks_) {
+      sink->Flush();
+    }
+    now = last = std::chrono::system_clock::now();
+    flush_flag_ = false;
+  }
 }
 
 }  // namespace ulog
