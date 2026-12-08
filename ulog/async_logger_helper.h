@@ -31,6 +31,9 @@ class AsyncLoggerHelper {
   void PushMsg(AsyncMsg&& msg);
   bool ProcessNextMsg();
 
+  using time_point = std::chrono::system_clock::time_point;
+  void SleepOrYield(time_point now, time_point last);
+
   FormatterPtr formatter_;
   std::vector<SinkPtr> sinks_;
   const std::function<void()> worker_warmup_cb_;
@@ -60,7 +63,7 @@ inline AsyncLoggerHelper::AsyncLoggerHelper(
       worker_(&AsyncLoggerHelper::WorkLoop, this) {}
 
 inline AsyncLoggerHelper::~AsyncLoggerHelper() {
-  terminate_flag_ = true;
+  PushMsg(AsyncMsgType::Terminate);
   worker_.join();
 }
 
@@ -118,11 +121,30 @@ inline bool AsyncLoggerHelper::ProcessNextMsg() {
 }
 
 inline void AsyncLoggerHelper::PushMsg(AsyncMsg&& msg) {
+  auto last = std::chrono::system_clock::now();
   while (!queue_.enqueue(std::move(msg)) &&
          policy_ != AsyncOverflowPolicy::Discard) {
-    // TODO(syin1103): implement yield or sleep policy
+    auto now = std::chrono::system_clock::now();
+    SleepOrYield(now, last);
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
+}
+
+inline void AsyncLoggerHelper::SleepOrYield(time_point now, time_point last) {
+  auto duration = now - last;
+  if (duration < std::chrono::microseconds(50)) {
+    return;
+  }
+
+  if (duration < std::chrono::microseconds(100)) {
+    return std::this_thread::yield();
+  }
+
+  if (duration <= std::chrono::milliseconds(200)) {
+    return std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+
+  return std::this_thread::sleep_for(std::chrono::milliseconds(200));
 }
 
 }  // namespace ulog
