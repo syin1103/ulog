@@ -25,4 +25,6 @@ TEST(AsyncLoggerTest, basic) {
   logger.Info("This is an info mesasge.");
   logger.Warn("This is a warning mesasge.");
   logger.Error("This is an error mesasge.");
+
+  logger.Flush();
 }

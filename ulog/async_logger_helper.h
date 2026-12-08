@@ -104,7 +104,6 @@ inline bool AsyncLoggerHelper::ProcessNextMsg() {
         formatter_->Format(log_msg);
         for (auto& sink : sinks_) {
           sink->Log(log_msg);
-          // sink->Flush();
         }
     }
     return true;
