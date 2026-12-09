@@ -21,6 +21,7 @@ struct AsyncMsg {
       : level(msg.level),
         thread_id(msg.thread_id),
         time(msg.time),
+        type(AsyncMsgType::Log),
         txt(msg.raw.data(), msg.raw.size()) {
     logger_name = *msg.logger_name;
   }
