@@ -4,7 +4,9 @@
 #ifndef ULOG_ASYNC_LOGGER_HELPER_
 #define ULOG_ASYNC_LOGGER_HELPER_
 
+#include <exception>
 #include <functional>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -30,6 +32,7 @@ class AsyncLoggerHelper {
   void WorkLoop();
   void PushMsg(AsyncMsg&& msg);
   bool ProcessNextMsg();
+  void ThrowIfBadWorker();
 
   using time_point = std::chrono::system_clock::time_point;
   void SleepOrYield(time_point now, time_point last);
@@ -49,6 +52,7 @@ class AsyncLoggerHelper {
 
   time_point last_flush_time_;
   time_point last_pop_time_;
+  std::shared_ptr<std::exception> last_worker_ex_;
 };
 
 inline AsyncLoggerHelper::AsyncLoggerHelper(
@@ -67,8 +71,12 @@ inline AsyncLoggerHelper::AsyncLoggerHelper(
       worker_(&AsyncLoggerHelper::WorkLoop, this) {}
 
 inline AsyncLoggerHelper::~AsyncLoggerHelper() {
-  PushMsg(AsyncMsgType::Terminate);
-  worker_.join();
+  try {
+    PushMsg(AsyncMsgType::Terminate);
+    worker_.join();
+  } catch (...) {
+    // don't crash
+  }
 }
 
 inline void AsyncLoggerHelper::set_formatter(FormatterPtr formatter) {
@@ -83,16 +91,24 @@ inline void AsyncLoggerHelper::Flush() {
 inline void AsyncLoggerHelper::Sink(LogMsg& msg) { PushMsg(AsyncMsg(msg)); }
 
 inline void AsyncLoggerHelper::WorkLoop() {
-  if (worker_warmup_cb_) {
-    worker_warmup_cb_();
-  }
+  try {
+    if (worker_warmup_cb_) {
+      worker_warmup_cb_();
+    }
 
-  last_flush_time_ = std::chrono::system_clock::now();
-  last_pop_time_ = std::chrono::system_clock::now();
-  while (ProcessNextMsg());
+    last_flush_time_ = std::chrono::system_clock::now();
+    last_pop_time_ = std::chrono::system_clock::now();
+    while (ProcessNextMsg());
 
-  if (worker_teardown_cb_) {
-    worker_teardown_cb_();
+    if (worker_teardown_cb_) {
+      worker_teardown_cb_();
+    }
+  } catch (const std::exception& ex) {
+    auto ex_str = std::string("async worker exception: ") + ex.what();
+    last_worker_ex_ = std::make_shared<std::runtime_error>(ex_str);
+  } catch (...) {
+    auto ex_str = std::string("async worker exception: ");
+    last_worker_ex_ = std::make_shared<std::runtime_error>(ex_str);
   }
 }
 
@@ -126,6 +142,7 @@ inline bool AsyncLoggerHelper::ProcessNextMsg() {
 }
 
 inline void AsyncLoggerHelper::PushMsg(AsyncMsg&& msg) {
+  ThrowIfBadWorker();
   auto last = std::chrono::system_clock::now();
   while (!queue_.enqueue(std::move(msg)) &&
          policy_ != AsyncOverflowPolicy::Discard) {
@@ -161,6 +178,13 @@ void AsyncLoggerHelper::HandleFlush(time_point& now, time_point& last) {
     }
     now = last = std::chrono::system_clock::now();
     flush_flag_ = false;
+  }
+}
+
+void AsyncLoggerHelper::ThrowIfBadWorker() {
+  if (last_worker_ex_ != nullptr) {
+    auto ex = std::move(last_worker_ex_);
+    throw *ex;
   }
 }
 
