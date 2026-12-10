@@ -9,6 +9,7 @@
 #include <string>
 #include <unordered_map>
 
+#include "ulog/async_logger.h"
 #include "ulog/common.h"
 #include "ulog/logger.h"
 
@@ -29,7 +30,16 @@ class RegistryT {
                                  const It& end) {
     std::lock_guard<Mutex> lock(mutex_);
     ThrowIfExists(name);
-    auto logger = std::make_shared<Logger>(name, begin, end);
+
+    std::shared_ptr<Logger> logger = nullptr;
+    if (async_mode_) {
+      logger = std::make_shared<AsyncLogger>(
+          name, begin, end, queue_size_, policy_, worker_warmup_cb_,
+          flush_intervals_ms_, worker_teardown_cb_);
+    } else {
+      logger = std::make_shared<Logger>(name, begin, end);
+    }
+
     if (formatter_) {
       logger->set_formatter(formatter_);
     }
@@ -67,6 +77,23 @@ class RegistryT {
     loggers_.clear();
   }
 
+  void SetAsyncMode(std::size_t queue_size, const AsyncOverflowPolicy& policy,
+                    const std::function<void()>& worker_warmup_cb,
+                    std::chrono::milliseconds& flush_intervals_ms,
+                    const std::function<void()>& worker_teardown_cb) {
+    std::lock_guard<Mutex> lock(mutex_);
+    queue_size_ = queue_size;
+    policy_ = policy;
+    worker_warmup_cb_ = worker_warmup_cb;
+    flush_intervals_ms_ = flush_intervals_ms;
+    worker_teardown_cb_ = worker_teardown_cb;
+  }
+
+  void SetSyncMode() {
+    std::lock_guard<Mutex> lock(mutex_);
+    async_mode_ = false;
+  }
+
   void set_formatter(FormatterPtr formatter) {
     std::lock_guard<Mutex> lock_(mutex_);
     formatter_ = formatter;
@@ -92,7 +119,7 @@ class RegistryT {
   }
 
  private:
-  RegistryT<Mutex>() : level_(level_enum::info){};
+  RegistryT<Mutex>() : level_(level_enum::info), async_mode_(false){};
   RegistryT<Mutex>(const RegistryT<Mutex>&) = delete;
   RegistryT<Mutex>& operator=(const RegistryT<Mutex>&) = delete;
 
@@ -107,6 +134,13 @@ class RegistryT {
   level_enum level_;
   FormatterPtr formatter_;
   std::unordered_map<std::string, std::shared_ptr<Logger>> loggers_;
+
+  bool async_mode_;
+  std::size_t queue_size_;
+  AsyncOverflowPolicy policy_;
+  std::function<void()> worker_warmup_cb_;
+  std::function<void()> worker_teardown_cb_;
+  std::chrono::milliseconds flush_intervals_ms_;
 };
 
 #ifdef ULOG_NO_REGISTRY_MUTEX

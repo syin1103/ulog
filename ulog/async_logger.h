@@ -7,11 +7,10 @@
 #include <chrono>
 #include <functional>
 
+#include "ulog/async_logger_helper.h"
 #include "ulog/logger.h"
 
 namespace ulog {
-
-class AsyncLoggerHelper;
 
 class AsyncLogger : public Logger {
  public:

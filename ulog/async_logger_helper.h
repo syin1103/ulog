@@ -11,7 +11,9 @@
 #include <vector>
 
 #include "ulog/async_msg.h"
+#include "ulog/formatter.h"
 #include "ulog/mpmc_bounded_q.h"
+#include "ulog/sinks/sink.h"
 
 namespace ulog {
 
@@ -168,7 +170,7 @@ inline void AsyncLoggerHelper::SleepOrYield(time_point now, time_point last) {
   return std::this_thread::sleep_for(std::chrono::milliseconds(200));
 }
 
-void AsyncLoggerHelper::HandleFlush(time_point& now, time_point& last) {
+inline void AsyncLoggerHelper::HandleFlush(time_point& now, time_point& last) {
   auto duration = now - last;
   bool should_flush = (flush_flag_ || duration >= flush_interval_ms_);
   if (should_flush) {
@@ -180,7 +182,7 @@ void AsyncLoggerHelper::HandleFlush(time_point& now, time_point& last) {
   }
 }
 
-void AsyncLoggerHelper::ThrowIfBadWorker() {
+inline void AsyncLoggerHelper::ThrowIfBadWorker() {
   if (last_worker_ex_ != nullptr) {
     auto ex = std::move(last_worker_ex_);
     throw *ex;
