@@ -84,8 +84,7 @@ inline void AsyncLoggerHelper::set_formatter(FormatterPtr formatter) {
 }
 
 inline void AsyncLoggerHelper::Flush() {
-  AsyncMsg msg(AsyncMsgType::Flush);
-  PushMsg(std::move(msg));
+  PushMsg(AsyncMsg(AsyncMsgType::Flush));
 }
 
 inline void AsyncLoggerHelper::Sink(LogMsg& msg) { PushMsg(AsyncMsg(msg)); }
