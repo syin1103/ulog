@@ -23,6 +23,16 @@ void SetFormatter(FormatterPtr formatter) {
 
 void SetLevel(level_enum level) { Registry::Instance().set_level(level); }
 
+void SetAsyncMode(std::size_t queue_size, const AsyncOverflowPolicy& policy,
+                  const std::function<void()>& worker_warmup_cb,
+                  std::chrono::milliseconds flush_intervals_ms,
+                  const std::function<void()>& worker_teardown_cb) {
+  Registry::Instance().SetAsyncMode(queue_size, policy, worker_warmup_cb,
+                                    flush_intervals_ms, worker_teardown_cb);
+}
+
+void SetSyncMode() { Registry::Instance().SetSyncMode(); }
+
 void RegisterLogger(std::shared_ptr<Logger> logger) {
   Registry::Instance().Register(logger);
 }

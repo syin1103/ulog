@@ -19,6 +19,15 @@ void SetPattern(const std::string& pattern);
 void SetFormatter(FormatterPtr formatter);
 void SetLevel(level_enum level);
 
+void SetAsyncMode(
+    std::size_t queue_size,
+    const AsyncOverflowPolicy& policy = AsyncOverflowPolicy::BlockRetry,
+    const std::function<void()>& worker_warmup_cb = nullptr,
+    std::chrono::milliseconds flush_intervals_ms =
+        std::chrono::milliseconds::zero(),
+    const std::function<void()>& worker_teardown_cb = nullptr);
+void SetSyncMode();
+
 std::shared_ptr<Logger> Create(const std::string& name, SinkPtr sink);
 std::shared_ptr<Logger> Create(const std::string& name, SinksInitList sinks);
 

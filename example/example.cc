@@ -8,7 +8,7 @@
 
 using namespace ulog;
 
-void BasicFileExample() {
+void BasicLoggerFileExample() {
   SetLevel(level_enum::trace);
 
   auto file_logger = BasicLoggerMt("file_logger", "example.log");
@@ -17,6 +17,19 @@ void BasicFileExample() {
   file_logger->Info("This is an info mesasge.");
   file_logger->Warn("This is a warning mesasge.");
   file_logger->Error("This is an error mesasge.");
+}
+
+void AsyncLoggerFileExample() {
+  constexpr std::size_t queue_size = 4096;
+  ulog::SetAsyncMode(queue_size);
+  auto file_logger = BasicLoggerMt("async_file_logger", "example.log");
+  file_logger->Trace("This is a trace mesasge.");
+  file_logger->Debug("This is a debug mesasge.");
+  file_logger->Info("This is an info mesasge.");
+  file_logger->Warn("This is a warning mesasge.");
+  file_logger->Error("This is an error mesasge.");
+
+  SetSyncMode();
 }
 
 int main() {
@@ -39,7 +52,8 @@ int main() {
     tmp->Error("This is an error message.");
   }
 
-  BasicFileExample();
+  BasicLoggerFileExample();
+  AsyncLoggerFileExample();
 
   Drop("stdout");
   if (GetLogger("stdout") == nullptr) {
