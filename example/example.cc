@@ -17,6 +17,8 @@ void BasicLoggerFileExample() {
   file_logger->Info("This is an info mesasge.");
   file_logger->Warn("This is a warning mesasge.");
   file_logger->Error("This is an error mesasge.");
+
+  file_logger->Flush();
 }
 
 void AsyncLoggerFileExample() {
