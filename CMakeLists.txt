@@ -57,4 +57,7 @@ endif()
 if (BUILD_EXAMPLE)
     add_executable(example example/example.cc)
     target_link_libraries(example PRIVATE ulog fmt::fmt)
+    
+    add_executable(bench example/bench.cc)
+    target_link_libraries(bench PRIVATE ulog fmt::fmt)
 endif()
