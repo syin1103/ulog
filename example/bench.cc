@@ -68,11 +68,21 @@ void BenchMt(int count, LoggerPtr logger, int thread_count) {
 int main() {
   constexpr int COUNT = 1000000;
   constexpr int THREADS = 5;
+  constexpr int QUEUE_SIZE = 1048576;
+  constexpr int TRIES = 3;
 
   auto basic_logger_st = ulog::BasicLoggerSt("BasicLoggerSt", "bench.log");
   BenchSt(COUNT, basic_logger_st);
 
   auto basic_logger_mt = ulog::BasicLoggerMt("BasicLoggerMt", "bench.log");
   BenchMt(COUNT, basic_logger_mt, THREADS);
+
+  ulog::SetAsyncMode(QUEUE_SIZE);
+  for (int i = 0; i < TRIES; i++) {
+    auto logger = ulog::BasicLoggerMt("AsyncBasicLoggerMt", "bench.log");
+    BenchMt(COUNT, logger, THREADS);
+    ulog::Drop(logger->name());
+  }
+
   return 0;
 }
